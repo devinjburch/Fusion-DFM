@@ -1,23 +1,22 @@
-# Field testing with a local Claude (or by hand)
+# Field testing on the Fusion PC
 
-Fusion runs only on your PC, so testing happens there; results come back through the repo.
+Fusion runs only on the PC, so development and testing both happen there, in one clone. Field reports go to `docs\field-reports`.
 
 ## One-time
-1. Clone the repo and check out the branch: `git clone -b feature/phase2-manufacturing https://github.com/devinjburch/Fusion-DFM.git`
-2. `python scripts\install.py` (installs the add-in and the smoke script), start Fusion, run the add-in.
+1. Install Git for Windows and uv (`winget install --id astral-sh.uv -e`).
+2. Clone to a short path: `git clone -b feature/phase2-manufacturing https://github.com/devinjburch/Fusion-DFM.git C:\FUSION_DFM\Fusion-DFM`
+3. `C:\FUSION_DFM\Fusion-DFM\pc-station\setup` (venv with Python 3.14, dev requirements, repo-local git settings, tests).
 
 ## Each test round
-1. In Fusion: click the button, run **FusionDFMSmoke** (Shift+S → Scripts), run your analyses/comparison/export per [TESTING.md](TESTING.md).
-2. In PowerShell in the repo folder: `python scripts\field_report.py --run-tests`
-   It writes `docs\field-reports\<timestamp>.md` with: environment, install check (installed files vs the repo), smoke report, log highlights + log tail, recent exports, test results.
-3. Open the file, fill in the "What to fill in by hand" section (steps, expected vs actual, screenshots can be attached separately).
-4. **Check for private info.** Home-directory paths are replaced with `~`, but design/part names inside logs are not. Edit them out if the repo is public.
-5. `git add docs/field-reports && git commit -m "Field report" && git push`, then tell Claude "read the latest field report on feature/phase2-manufacturing".
+1. `pc-station\test-round prep`: pulls, runs the tests, installs the add-in and the smoke script.
+2. In Fusion: Shift+S → Add-Ins → FusionDFM → Run (tick *Run on Startup*), run your analyses/comparison/export per [TESTING.md](TESTING.md)
+   or the latest checklist in [PROGRESS.md](PROGRESS.md), then run **FusionDFMSmoke** (Shift+S → Scripts).
+3. `pc-station\test-round report`: runs `scripts\field_report.py --run-tests` into `docs\field-reports\<date>.md`, with environment,
+   install check (installed files vs the repo), smoke report, log highlights and tail, recent exports, and test results.
+   Design names and home-directory paths are redacted.
+4. Open the file, add what you did and saw (steps, expected vs actual), and check for any remaining private names.
+5. `pc-station\test-round push` commits and pushes only `docs\field-reports`.
 
-## Using Claude Code on your PC for steps 2–5
-Start it in the clone and give it this prompt:
-> Check out `feature/phase2-manufacturing`, pull, and run `python scripts\install.py`. I will then run the smoke test and my analyses in Fusion and tell you when done.
-> After that run `python scripts\field_report.py --run-tests`, read the generated file in `docs\field-reports`, summarise any failures, remove any private names, and commit and push only that report.
-> Do not change source files unless I ask.
-
-It cannot operate Fusion itself unless you enable desktop/computer-use control; you do the clicking, it does the file work.
+## With Claude Code on the PC
+Start it in the clone; `CLAUDE.md` describes this loop. Say "run prep", do the Fusion part, then "write the field report".
+It cannot operate Fusion itself unless you enable desktop/computer-use control: you do the clicking, it does the file work.
