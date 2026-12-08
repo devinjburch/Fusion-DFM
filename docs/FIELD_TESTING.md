@@ -18,5 +18,6 @@ Fusion runs only on the PC, so development and testing both happen there, in one
 5. `pc-station\test-round push` commits and pushes only `docs\field-reports`.
 
 ## With Claude Code on the PC
-Start it in the clone; `CLAUDE.md` describes this loop. Say "run prep", do the Fusion part, then "write the field report".
-It cannot operate Fusion itself unless you enable desktop/computer-use control: you do the clicking, it does the file work.
+Start it in the clone; `CLAUDE.md` describes this loop. With Fusion open, Claude runs prep, the smoke checks (`test-round smoke`,
+through the ClaudeBridge add-in that setup installs) and analyses itself, then writes the report. It asks you only for visual checks
+(palette rendering, highlights) unless desktop/computer-use control is enabled.

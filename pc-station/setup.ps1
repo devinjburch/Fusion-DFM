@@ -5,9 +5,11 @@ One-time setup of a Fusion-DFM clone on the PC that runs Fusion.
   C:\FUSION_DFM\Fusion-DFM\pc-station\setup
 
 Needs git and uv (winget install --id astral-sh.uv -e). Creates .venv (Python 3.14, the version Fusion bundles),
-installs the dev requirements, sets repo-local git settings, and runs the tests. Safe to re-run; -Recreate rebuilds .venv.
+installs the dev requirements, sets repo-local git settings, runs the tests, and installs the ClaudeBridge add-in
+(runs on Fusion startup; lets pc-station\fusion-exec run Python inside Fusion). Safe to re-run; -Recreate rebuilds .venv,
+-NoBridge skips the bridge.
 #>
-param([switch]$Recreate)
+param([switch]$Recreate, [switch]$NoBridge)
 $ErrorActionPreference = "Stop"
 
 $Repo = Split-Path $PSScriptRoot -Parent
@@ -48,4 +50,25 @@ try {
     Pop-Location
 }
 
-Write-Host "`nSetup done. Each test round: pc-station\test-round prep, test in Fusion, then pc-station\test-round report / push."
+if (-not $NoBridge) {
+    $api = @("Autodesk Fusion", "Autodesk Fusion 360") |
+        ForEach-Object { Join-Path $env:APPDATA "Autodesk\$_\API" } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $api) {
+        Write-Warning "No Fusion API folder under $env:APPDATA\Autodesk; start Fusion once, then run setup again to install ClaudeBridge."
+    } else {
+        $dest = Join-Path $api "AddIns\ClaudeBridge"
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot "claude-bridge\ClaudeBridge.py"), (Join-Path $PSScriptRoot "claude-bridge\ClaudeBridge.manifest") $dest -Force
+        # keep an existing token so other tools that know it keep working; otherwise make a random one
+        $tokenFile = Join-Path $dest "token.txt"
+        if (-not (Test-Path $tokenFile)) {
+            $bytes = New-Object byte[] 16
+            [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+            [IO.File]::WriteAllText($tokenFile, (($bytes | ForEach-Object { $_.ToString("x2") }) -join ""))
+        }
+        Write-Host "ClaudeBridge installed in $dest (starts with Fusion; restart Fusion or run it once from Shift+S > Add-Ins)."
+    }
+}
+
+Write-Host "`nSetup done. Each test round: pc-station\test-round prep, then smoke (or run FusionDFMSmoke in Fusion), report, push."

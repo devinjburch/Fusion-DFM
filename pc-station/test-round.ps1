@@ -2,7 +2,8 @@
 Fusion-DFM test round on the PC that runs Fusion.
 
   pc-station\test-round prep      # pull branch, run tests, install add-in + smoke script
-  (in Fusion: run the add-in, your checks, then Shift+S > Scripts > FusionDFMSmoke)
+  pc-station\test-round smoke     # run the smoke checks inside Fusion through ClaudeBridge (no clicking)
+  (or in Fusion: run the add-in, your checks, then Shift+S > Scripts > FusionDFMSmoke)
   pc-station\test-round report    # build docs\field-reports\<date>.md (field_report.py redacts names/paths)
   (review it; add a failure summary at the top)
   pc-station\test-round push      # commit + push docs\field-reports only
@@ -10,7 +11,7 @@ Fusion-DFM test round on the PC that runs Fusion.
 Run pc-station\setup once first. Never edits source files.
 #>
 param(
-    [Parameter(Mandatory = $true, Position = 0)][ValidateSet("prep", "report", "push")][string]$Step,
+    [Parameter(Mandatory = $true, Position = 0)][ValidateSet("prep", "smoke", "report", "push")][string]$Step,
     [string]$Branch = "feature/phase2-manufacturing"
 )
 $ErrorActionPreference = "Stop"
@@ -42,6 +43,12 @@ function Invoke-Prep {
     & $Py scripts\install.py --api-dir $ApiDir; Invoke-Native "install.py"
     (Get-Date).ToString("o") | Set-Content -Encoding utf8 $Stamp
     Write-Host "`nNext: restart Fusion (or stop/run the FusionDFM add-in), run FusionDFMSmoke, then: pc-station\test-round report"
+}
+
+function Invoke-Smoke {
+    & (Join-Path $PSScriptRoot "fusion-exec.ps1") -File (Join-Path $PSScriptRoot "bridge-smoke.py")
+    if ($LASTEXITCODE -ne 0) { throw "Smoke run through ClaudeBridge failed (see above)." }
+    Write-Host "`nNext: pc-station\test-round report"
 }
 
 function Invoke-Report {
@@ -76,6 +83,7 @@ Push-Location $Repo
 try {
     switch ($Step) {
         "prep"   { Invoke-Prep }
+        "smoke"  { Invoke-Smoke }
         "report" { Invoke-Report }
         "push"   { Invoke-Push }
     }
